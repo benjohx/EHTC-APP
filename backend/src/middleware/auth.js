@@ -53,7 +53,8 @@ const authorize = (...allowedRoles) => {
 
 // Check if user belongs to a company
 const belongsToCompany = async (req, res, next) => {
-  const companyId = req.params.companyId || req.params.id || req.body.companyId;
+  // Never read companyId from req.body — only from URL params to prevent spoofing.
+  const companyId = req.params.companyId || req.params.id;
 
   if (!companyId) {
     return res.status(400).json({ error: 'Company ID required' });

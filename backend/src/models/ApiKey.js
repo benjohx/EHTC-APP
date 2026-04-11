@@ -11,7 +11,6 @@ const ApiKey = sequelize.define('ApiKey', {
   companyId: {
     type: DataTypes.UUID,
     allowNull: false,
-    index: true,
   },
   name: {
     type: DataTypes.STRING,
@@ -20,7 +19,7 @@ const ApiKey = sequelize.define('ApiKey', {
   keyHash: {
     type: DataTypes.STRING,
     allowNull: false,
-    unique: true,
+    unique: 'api_keys_key_hash_unique',
     comment: 'SHA256 hash of the actual API key',
   },
   prefix: {
@@ -31,7 +30,6 @@ const ApiKey = sequelize.define('ApiKey', {
   status: {
     type: DataTypes.ENUM('ACTIVE', 'REVOKED', 'EXPIRED'),
     defaultValue: 'ACTIVE',
-    index: true,
   },
   expiresAt: {
     type: DataTypes.DATE,
@@ -59,6 +57,11 @@ const ApiKey = sequelize.define('ApiKey', {
     type: DataTypes.DATE,
     defaultValue: DataTypes.NOW,
   },
+}, {
+  indexes: [
+    { fields: ['companyId'] },
+    { fields: ['status'] },
+  ],
 });
 
 // Generate an API key

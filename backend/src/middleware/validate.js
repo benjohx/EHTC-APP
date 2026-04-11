@@ -4,6 +4,7 @@ const validate = (schema, target = 'body') => (req, res, next) => {
   const { error, value } = schema.validate(req[target], { abortEarly: false, stripUnknown: true });
   if (error) {
     const details = error.details.map(d => d.message.replace(/"/g, "'"));
+    console.error('[Validation] Failed on', req.path, '-', details.join(' | '));
     return res.status(422).json({ error: 'Validation failed', details });
   }
   req[target] = value;
@@ -95,7 +96,7 @@ const companySchemas = {
   create: Joi.object({
     name: Joi.string().min(1).max(200).required(),
     registrationNumber: Joi.string().optional().allow('', null),
-    email: Joi.string().email().optional().allow('', null),
+    email: Joi.string().email().optional().allow(null).empty('').default(null),
     phone: Joi.string().optional().allow('', null),
     country: Joi.string().default('RW'),
     city: Joi.string().optional().allow('', null),
@@ -105,13 +106,13 @@ const companySchemas = {
     // Optional company admin user
     adminFirstName: Joi.string().min(1).max(100).optional().allow('', null),
     adminLastName: Joi.string().min(1).max(100).optional().allow('', null),
-    adminEmail: Joi.string().email().optional().allow('', null),
+    adminEmail: Joi.string().email().optional().allow(null).empty('').default(null),
     adminPhone: Joi.string().optional().allow('', null),
     adminPassword: Joi.string().min(8).optional().allow('', null),
   }),
   update: Joi.object({
     name: Joi.string().min(1).max(200).optional(),
-    email: Joi.string().email().optional().allow('', null),
+    email: Joi.string().email().optional().allow(null).empty('').default(null),
     phone: Joi.string().optional().allow('', null),
     city: Joi.string().optional().allow('', null),
     address: Joi.string().optional().allow('', null),
@@ -123,7 +124,7 @@ const branchSchemas = {
   create: Joi.object({
     name: Joi.string().min(1).max(200).required(),
     code: Joi.string().min(1).max(20).required(),
-    email: Joi.string().email().optional().allow('', null),
+    email: Joi.string().email().optional().allow(null).empty('').default(null),
     phone: Joi.string().optional().allow('', null),
     address: Joi.string().optional().allow('', null),
     city: Joi.string().optional().allow('', null),

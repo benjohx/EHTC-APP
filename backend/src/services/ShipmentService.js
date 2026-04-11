@@ -1,5 +1,6 @@
 const { v4: uuidv4 } = require('uuid');
 const {
+  sequelize,
   Shipment,
   ShipmentItem,
   ShipmentTracking,
@@ -20,59 +21,52 @@ class ShipmentService {
 
   // Create shipment
   static async createShipment(shipmentData, userId) {
+    const t = await sequelize.transaction();
     try {
-      const sender = await User.findByPk(userId);
-      if (!sender) {
-        throw new Error('Sender user not found');
+      // For API key requests userId is null; derive company from branch or shipmentData.
+      let sender = null;
+      if (userId) {
+        sender = await User.findByPk(userId, { transaction: t });
+        if (!sender) throw new Error('Sender user not found');
       }
 
       const trackingNumber = this.generateTrackingNumber();
 
-      // Determine sender info
-      let senderInfo = {
-        name: `${sender.firstName} ${sender.lastName}`,
-        email: sender.email,
-        phone: sender.phone,
-        address: null,
-      };
+      let senderInfo = sender
+        ? { name: `${sender.firstName} ${sender.lastName}`, email: sender.email, phone: sender.phone, address: null }
+        : { name: 'API', email: null, phone: null, address: null };
 
       let senderType = 'INDEPENDENT_USER';
-      let companyId = sender.companyId || shipmentData.companyId || null;
+      // companyId is NEVER taken from shipmentData — always derived from the sender or branch.
+      let companyId = sender?.companyId || null;
       let branchId = shipmentData.departmentBranchId || null;
 
-      // If a branch is specified, use branch details
+      // If a branch is specified, enforce it belongs to the sender's company.
       if (branchId) {
-        const branch = await Branch.findByPk(branchId);
+        const branch = await Branch.findByPk(branchId, { transaction: t });
         if (branch) {
-          senderInfo = {
-            name: branch.name,
-            email: branch.email || sender.email,
-            phone: branch.phone || sender.phone,
-            address: branch.address,
-          };
+          // Cross-tenant check: if sender has a company, branch must belong to it.
+          if (sender?.companyId && branch.companyId !== sender.companyId) {
+            throw new Error('Branch does not belong to your company');
+          }
+          senderInfo = { name: branch.name, email: branch.email || sender?.email, phone: branch.phone || sender?.phone, address: branch.address };
           senderType = 'BRANCH';
           companyId = branch.companyId;
         }
-      } else if (sender.branchId) {
-        // Fallback to sender's assigned branch
-        const branch = await Branch.findByPk(sender.branchId);
+      } else if (sender?.branchId) {
+        // Fallback to sender's assigned branch.
+        const branch = await Branch.findByPk(sender.branchId, { transaction: t });
         if (branch) {
-          senderInfo = {
-            name: branch.name,
-            email: branch.email || sender.email,
-            phone: branch.phone || sender.phone,
-            address: branch.address,
-          };
+          senderInfo = { name: branch.name, email: branch.email || sender.email, phone: branch.phone || sender.phone, address: branch.address };
           senderType = 'BRANCH';
           companyId = branch.companyId;
           branchId = branch.id;
         }
       }
 
-      // Create shipment
       const shipment = await Shipment.create({
         trackingNumber,
-        senderId: userId,
+        senderId: userId || null,
         senderType,
         senderName: senderInfo.name,
         senderEmail: senderInfo.email,
@@ -94,9 +88,8 @@ class ShipmentService {
         insuranceAmount: shipmentData.insuranceAmount || null,
         references: shipmentData.references || null,
         estimatedDeliveryTime: shipmentData.estimatedDeliveryTime,
-      });
+      }, { transaction: t });
 
-      // Create shipment items
       if (shipmentData.items && shipmentData.items.length > 0) {
         const items = shipmentData.items.map(item => ({
           shipmentId: shipment.id,
@@ -110,19 +103,16 @@ class ShipmentService {
           weightUnit: item.weightUnit,
           currency: item.currency || 'RWF',
         }));
-
-        await ShipmentItem.bulkCreate(items);
+        await ShipmentItem.bulkCreate(items, { transaction: t });
       }
 
-      // Create initial tracking record
       await ShipmentTracking.create({
         shipmentId: shipment.id,
         status: 'PENDING',
         description: 'Shipment created and awaiting confirmation',
-        updatedBy: userId,
-      });
+        updatedBy: userId || null,
+      }, { transaction: t });
 
-      // Create payment record
       await Payment.create({
         shipmentId: shipment.id,
         amount: shipmentData.totalAmount || 0,
@@ -130,19 +120,17 @@ class ShipmentService {
         status: 'PENDING',
         paymentMethod: shipmentData.paymentMethod || 'CASH',
         dueDate: shipmentData.dueDate,
-      });
+      }, { transaction: t });
 
-      // Trigger webhook
+      await t.commit();
+
       if (companyId) {
-        await triggerShipmentWebhooks(
-          companyId,
-          'shipment.created',
-          shipment
-        );
+        await triggerShipmentWebhooks(companyId, 'shipment.created', shipment);
       }
 
       return shipment;
     } catch (error) {
+      await t.rollback();
       throw error;
     }
   }

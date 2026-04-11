@@ -48,7 +48,8 @@ export const Companies: React.FC = () => {
       await apiClient.createCompany(form);
       setShowCreate(false); setForm(emptyForm()); await load();
     } catch (err: any) {
-      setError(err.response?.data?.error || err.response?.data?.details?.join(', ') || 'Failed');
+      const details = err.response?.data?.details;
+      setError(details?.length ? details.join(' • ') : err.response?.data?.error || 'Failed');
     } finally { setCreateLoading(false); }
   };
 

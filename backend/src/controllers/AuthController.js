@@ -3,15 +3,17 @@ const AuthService = require('../services/AuthService');
 class AuthController {
   static async register(req, res) {
     try {
+      // Public registration NEVER trusts role/companyId/branchId from the client.
+      // Self-registered users are always INDEPENDENT_USER with no company.
       const result = await AuthService.register({
         firstName: req.body.firstName,
         lastName: req.body.lastName,
         email: req.body.email,
         phone: req.body.phone,
         password: req.body.password,
-        role: req.body.role,
-        companyId: req.body.companyId,
-        branchId: req.body.branchId,
+        role: 'INDEPENDENT_USER',
+        companyId: null,
+        branchId: null,
       });
 
       res.status(201).json({

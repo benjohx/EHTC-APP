@@ -10,7 +10,6 @@ const WebhookEvent = sequelize.define('WebhookEvent', {
   companyId: {
     type: DataTypes.UUID,
     allowNull: false,
-    index: true,
   },
   eventType: {
     type: DataTypes.ENUM(
@@ -26,12 +25,10 @@ const WebhookEvent = sequelize.define('WebhookEvent', {
       'payment.failed'
     ),
     allowNull: false,
-    index: true,
   },
   shipmentId: {
     type: DataTypes.UUID,
     allowNull: true,
-    index: true,
   },
   paymentId: {
     type: DataTypes.UUID,
@@ -49,7 +46,6 @@ const WebhookEvent = sequelize.define('WebhookEvent', {
   deliveryStatus: {
     type: DataTypes.ENUM('PENDING', 'DELIVERED', 'FAILED', 'RETRYING'),
     defaultValue: 'PENDING',
-    index: true,
   },
   deliveryAttempts: {
     type: DataTypes.INTEGER,
@@ -70,12 +66,19 @@ const WebhookEvent = sequelize.define('WebhookEvent', {
   createdAt: {
     type: DataTypes.DATE,
     defaultValue: DataTypes.NOW,
-    index: true,
   },
   updatedAt: {
     type: DataTypes.DATE,
     defaultValue: DataTypes.NOW,
   },
+}, {
+  indexes: [
+    { fields: ['companyId'] },
+    { fields: ['shipmentId'] },
+    { fields: ['eventType'] },
+    { fields: ['deliveryStatus'] },
+    { fields: ['createdAt'] },
+  ],
 });
 
 module.exports = WebhookEvent;

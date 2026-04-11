@@ -18,7 +18,7 @@ const User = sequelize.define('User', {
   },
   email: {
     type: DataTypes.STRING,
-    unique: true,
+    unique: 'users_email_unique',
     allowNull: false,
     validate: {
       isEmail: true,

@@ -10,7 +10,6 @@ const ShipmentTracking = sequelize.define('ShipmentTracking', {
   shipmentId: {
     type: DataTypes.UUID,
     allowNull: false,
-    index: true,
   },
   status: {
     type: DataTypes.ENUM(
@@ -52,12 +51,16 @@ const ShipmentTracking = sequelize.define('ShipmentTracking', {
   createdAt: {
     type: DataTypes.DATE,
     defaultValue: DataTypes.NOW,
-    index: true,
   },
   updatedAt: {
     type: DataTypes.DATE,
     defaultValue: DataTypes.NOW,
   },
+}, {
+  indexes: [
+    { fields: ['shipmentId'] },
+    { fields: ['createdAt'] },
+  ],
 });
 
 module.exports = ShipmentTracking;

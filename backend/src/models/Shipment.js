@@ -9,14 +9,13 @@ const Shipment = sequelize.define('Shipment', {
   },
   trackingNumber: {
     type: DataTypes.STRING,
-    unique: true,
+    unique: 'shipments_tracking_number_unique',
     allowNull: false,
-    index: true,
   },
-  // Sender information
+  // Sender information (nullable for API-key-created shipments)
   senderId: {
     type: DataTypes.UUID,
-    allowNull: false,
+    allowNull: true,
   },
   senderType: {
     type: DataTypes.ENUM('BRANCH', 'INDEPENDENT_USER'),
@@ -74,7 +73,6 @@ const Shipment = sequelize.define('Shipment', {
       'CANCELLED'
     ),
     defaultValue: 'PENDING',
-    index: true,
   },
   priority: {
     type: DataTypes.ENUM('LOW', 'NORMAL', 'HIGH', 'URGENT'),
@@ -140,7 +138,6 @@ const Shipment = sequelize.define('Shipment', {
   createdAt: {
     type: DataTypes.DATE,
     defaultValue: DataTypes.NOW,
-    index: true,
   },
   departureTime: {
     type: DataTypes.DATE,
@@ -168,6 +165,14 @@ const Shipment = sequelize.define('Shipment', {
     type: DataTypes.STRING,
     allowNull: true,
   },
+}, {
+  indexes: [
+    { fields: ['status'] },
+    { fields: ['companyId'] },
+    { fields: ['senderId'] },
+    { fields: ['transporterId'] },
+    { fields: ['createdAt'] },
+  ],
 });
 
 module.exports = Shipment;

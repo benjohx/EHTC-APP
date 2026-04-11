@@ -50,6 +50,16 @@ const validateApiKey = async (req, res, next) => {
       scopes: keyRecord.scopes,
     };
 
+    // Populate req.user so shared controller/service logic doesn't crash.
+    // API key requests are scoped to their company; there is no individual user.
+    req.user = {
+      id: null,
+      email: null,
+      role: 'API_KEY',
+      companyId: keyRecord.companyId,
+      branchId: null,
+    };
+
     next();
   } catch (error) {
     console.error('API Key validation error:', error);

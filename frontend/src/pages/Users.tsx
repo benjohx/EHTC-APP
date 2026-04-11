@@ -89,16 +89,20 @@ export const Users: React.FC = () => {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault(); setError(''); setCreateLoading(true);
     try {
-      const payload = {
+      // COMPANY_ADMIN: never send companyId — backend enforces it from JWT.
+      // SUPER_ADMIN: send companyId only when explicitly selected.
+      const payload: any = {
         firstName: createForm.firstName,
         lastName: createForm.lastName,
         email: createForm.email,
         phone: createForm.phone || undefined,
         password: createForm.password,
         role: createForm.role,
-        companyId: isSuperAdmin ? (createForm.companyId || undefined) : (currentUser?.companyId || undefined),
         branchId: createForm.branchId || undefined,
       };
+      if (isSuperAdmin && createForm.companyId) {
+        payload.companyId = createForm.companyId;
+      }
       await apiClient.createUser(payload);
       setShowCreate(false); setCreateForm(emptyCreate()); await load();
     } catch (err: any) {
@@ -122,8 +126,10 @@ export const Users: React.FC = () => {
     try {
       const payload: any = { ...editForm };
       if (!payload.password) delete payload.password;
-      if (!payload.companyId) delete payload.companyId;
       if (!payload.branchId) payload.branchId = null; // allow clearing branch
+      // COMPANY_ADMIN must never send companyId — backend strips it anyway.
+      if (!isSuperAdmin) delete payload.companyId;
+      if (isSuperAdmin && !payload.companyId) delete payload.companyId;
       await apiClient.updateUser(editTarget.id, payload);
       setEditTarget(null); await load();
     } catch (err: any) {

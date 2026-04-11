@@ -20,15 +20,21 @@ class ShipmentController {
 
   static async updateShipment(req, res) {
     try {
-      const shipment = await ShipmentService.updateShipment(
-        req.params.id,
-        req.body
-      );
+      const shipment = await ShipmentService.getShipmentById(req.params.id);
+      if (!shipment) return res.status(404).json({ error: 'Shipment not found' });
 
-      res.json({
-        message: 'Shipment updated successfully',
-        data: shipment,
-      });
+      // Enforce tenant isolation before allowing any update.
+      if (['COMPANY_ADMIN', 'DISPATCH_AGENT', 'RECOVERY_OFFICER', 'COMPANY_AGENT'].includes(req.user.role)) {
+        if (shipment.companyId !== req.user.companyId) {
+          return res.status(403).json({ error: 'Access denied' });
+        }
+      }
+      if (req.user.role === 'INDEPENDENT_USER' && shipment.senderId !== req.user.id) {
+        return res.status(403).json({ error: 'Access denied' });
+      }
+
+      const updated = await ShipmentService.updateShipment(req.params.id, req.body);
+      res.json({ message: 'Shipment updated successfully', data: updated });
     } catch (error) {
       res.status(400).json({ error: error.message });
     }

@@ -122,7 +122,9 @@ class BranchController {
         return res.status(403).json({ error: 'Access denied' });
       }
 
-      await branch.update(req.body);
+      // Never allow companyId to change — a branch cannot be moved between companies.
+      const { companyId: _ignored, ...safeUpdates } = req.body;
+      await branch.update(safeUpdates);
 
       res.json({
         message: 'Branch updated successfully',

@@ -31,7 +31,7 @@ const Payment = sequelize.define('Payment', {
   },
   transactionReference: {
     type: DataTypes.STRING,
-    unique: true,
+    unique: 'payments_transaction_reference_unique',
     allowNull: true,
   },
   paidBy: {

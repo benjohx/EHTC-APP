@@ -102,14 +102,10 @@ const startServer = async () => {
     await sequelize.authenticate();
     logger.info('Database connected');
 
-    // In development, sync carefully. In production, use migrations.
-    if (!isProd) {
-      await sequelize.sync();
-      logger.info('Database synced (development mode)');
-    } else {
-      // Production: only validate connection, never auto-alter schema
-      logger.info('Production mode: skipping auto-sync. Use migrations.');
-    }
+    // sync() only creates tables that don't exist yet — it never alters existing ones.
+    // Never use { alter: true } or { force: true } here; use migrations for schema changes.
+    await sequelize.sync();
+    logger.info('Database synced');
 
     app.listen(PORT, () => {
       logger.info(`Server running on port ${PORT} [${process.env.NODE_ENV}]`);

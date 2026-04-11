@@ -10,11 +10,11 @@ const Company = sequelize.define('Company', {
   name: {
     type: DataTypes.STRING,
     allowNull: false,
-    unique: true,
+    unique: 'companies_name_unique',
   },
   registrationNumber: {
     type: DataTypes.STRING,
-    unique: true,
+    unique: 'companies_registration_number_unique',
     allowNull: true,
   },
   email: {
